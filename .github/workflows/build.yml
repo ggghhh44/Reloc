@@ -5,7 +5,7 @@ on:
 
 jobs:
   build:
-    runs-on: macos-14
+    runs-on: macos-13
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -22,34 +22,14 @@ jobs:
         env:
           MFI_CERT: ${{ secrets.MFI_CERT_P7B }}
           MFI_KEY: ${{ secrets.MFI_KEY_PK8 }}
-        run: |
-          if [ -n "$MFI_CERT" ] && [ -n "$MFI_KEY" ]; then
-            mkdir -p Reloc/Resources/MFi
-            echo "$MFI_CERT" | base64 -d > Reloc/Resources/MFi/certificate.p7b
-            echo "$MFI_KEY"  | base64 -d > Reloc/Resources/MFi/identity.pk8
-          else
-            echo "::warning::MFi credentials not provided; IPA will build but location injection will not work."
-          fi
-
+        run: | if [ -n "$MFI_CERT" ] && [ -n "$MFI_KEY" ]; then mkdir -p Reloc/Resources/MFi echo "$MFI_CERT" | base64 -d > Reloc/Resources/MFi/certificate.p7b echo "$MFI_KEY" | base64 -d > Reloc/Resources/MFi/identity.pk8 else echo "::warning::MFi credentials not provided; IPA will build but location injection will not work." fi 
       - name: Generate project
         run: xcodegen generate
 
       - name: Build (unsigned)
-        run: |
-          xcodebuild build \
-            -project Reloc.xcodeproj \
-            -scheme Reloc \
-            -configuration Release \
-            -sdk iphoneos \
-            -derivedDataPath build/DerivedData \
-            CODE_SIGNING_ALLOWED=NO
-
+        run: | xcodebuild build \ -project Reloc.xcodeproj \ -scheme Reloc \ -configuration Release \ -sdk iphoneos \ -derivedDataPath build/DerivedData \ CODE_SIGNING_ALLOWED=NO 
       - name: Package IPA
-        run: |
-          mkdir -p build/Payload
-          ditto build/DerivedData/Build/Products/Release-iphoneos/Reloc.app build/Payload/Reloc.app
-          (cd build && zip -qr Reloc.ipa Payload)
-
+        run: | mkdir -p build/Payload ditto build/DerivedData/Build/Products/Release-iphoneos/Reloc.app build/Payload/Reloc.app (cd build && zip -qr Reloc.ipa Payload) 
       - name: Upload IPA
         uses: actions/upload-artifact@v4
         with:
